@@ -5,14 +5,14 @@ import AddCard from '../Card/AddCard';
 
 function Sidebar() {
   const [cards, setCards] = useState<number[]>([1]);
-  const [count, setCount] = useState(2);
+//   const [count, setCount] = useState(2);
 
   function handleAdd() {
     if (cards.length >= 8) {
       return;
     }
-    setCards([...cards, count]);
-    setCount(count + 1);
+    const nextId = cards.length > 0 ? Math.max(...cards) + 1 : 1;
+    setCards([...cards, nextId]);
   }
 
   function handleDelete(idToRemove: number) {
