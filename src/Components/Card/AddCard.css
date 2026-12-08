@@ -12,7 +12,7 @@
   cursor: not-allowed;
 }
 
-.clicked{
+.add-btn:active:not(:disabled){
     background-color: white;
     color: black;
 }

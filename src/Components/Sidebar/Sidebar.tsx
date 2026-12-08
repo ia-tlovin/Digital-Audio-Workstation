@@ -1,22 +1,36 @@
 import { useState } from 'react';
 import './Sidebar.css';
-import Card from '../Card/Card';
+import Card, { type CardModel } from '../Card/Card';
 import AddCard from '../Card/AddCard';
 
 function Sidebar() {
-  const [cards, setCards] = useState<number[]>([1]);
-//   const [count, setCount] = useState(2);
+  const [cards, setCards] = useState<CardModel[]>([
+    { id: 1, name: 'Track 1', instrument: 'Guitar', hidden: false, muted: false },
+  ]);
 
   function handleAdd() {
     if (cards.length >= 8) {
       return;
     }
-    const nextId = cards.length > 0 ? Math.max(...cards) + 1 : 1;
-    setCards([...cards, nextId]);
+    const nextId = cards.length > 0 ? Math.max(...cards.map((c) => c.id)) + 1 : 1;
+    const newCard: CardModel = {
+      id: nextId,
+      name: 'Track ' + nextId,
+      instrument: 'Guitar',
+      hidden: false,
+      muted: false,
+    };
+    setCards([...cards, newCard]);
   }
 
   function handleDelete(idToRemove: number) {
-    setCards(cards.filter((id) => id !== idToRemove));
+    setCards(cards.filter((card) => card.id !== idToRemove));
+  }
+
+  function handleUpdateCard(updatedCard: CardModel) {
+    setCards(
+      cards.map((card) => (card.id === updatedCard.id ? updatedCard : card))
+    );
   }
 
   return (
@@ -26,11 +40,12 @@ function Sidebar() {
       <AddCard onAddTrack={handleAdd} isFull={cards.length >= 8} />
 
       <div className="sidebar-list">
-        {cards.map((id) => (
+        {cards.map((card) => (
           <Card
-            key={id}
-            title={'Track ' + id}
-            onDelete={() => handleDelete(id)}
+            key={card.id}
+            cardModel={card}
+            setCardModel={handleUpdateCard}
+            onDelete={() => handleDelete(card.id)}
           />
         ))}
       </div>

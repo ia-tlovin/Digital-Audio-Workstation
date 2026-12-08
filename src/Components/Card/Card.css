@@ -4,7 +4,7 @@
   padding: 8px;
   margin-bottom: 10px;
 }
-/* Leave a little visible so you can actually click to show again*/
+/* Leave a little visible so you can actually click to show again */
 .card-hidden {
   opacity: 0.2; 
 }
