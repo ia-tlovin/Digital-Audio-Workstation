@@ -12,6 +12,7 @@ export type CardModel = {
   instrument: Instrument;
   hidden: boolean;
   muted: boolean;
+  recordedLength: number;
 };
 
 type CardProps = {
@@ -20,7 +21,7 @@ type CardProps = {
   onDelete: () => void;
 };
 
-const instrumentList: { name: Instrument; img: string }[] = [
+export const instrumentList: { name: Instrument; img: string }[] = [
   { name: 'Guitar', img: guitarImg },
   { name: 'Drums', img: drumImg },
   { name: 'Piano', img: pianoImg },
@@ -29,65 +30,39 @@ const instrumentList: { name: Instrument; img: string }[] = [
 
 function Card(props: CardProps) {
   const model = props.cardModel;
-
-  const matched = instrumentList.find((item) => item.name === model.instrument);
-  const pic = matched ? matched.img : guitarImg;
-
-  function setName(nextName: string) {
-    props.setCardModel({ ...model, name: nextName });
-  }
-
-  function setInstrument(nextInstrument: Instrument) {
-    props.setCardModel({ ...model, instrument: nextInstrument });
-  }
-
-  function toggleHidden() {
-    props.setCardModel({ ...model, hidden: !model.hidden });
-  }
-
-  function toggleMuted() {
-    props.setCardModel({ ...model, muted: !model.muted });
-  }
-
-  let cardClass = 'card';
-  if (model.hidden) {
-    cardClass = 'card card-hidden';
-  }
-
-  let muteClass = '';
-  if (model.muted) {
-    muteClass = 'muted';
-  }
+  const pic = instrumentList.find((item) => item.name === model.instrument)?.img ?? guitarImg;
 
   return (
-    <div className={cardClass}>
+    <div className={model.hidden ? 'card card-hidden' : 'card'}>
       <div className="card-row">
         <img src={pic} alt={model.instrument} className="card-img" />
         <input
           type="text"
           value={model.name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => props.setCardModel({ ...model, name: e.target.value })}
         />
-        <button onClick={props.onDelete}>X</button>
+        <button type="button" onClick={props.onDelete}>X</button>
       </div>
 
       <div className="card-row">
         <select
           value={model.instrument}
-          onChange={(e) => setInstrument(e.target.value as Instrument)}
+          onChange={(e) => props.setCardModel({ ...model, instrument: e.target.value as Instrument })}
         >
           {instrumentList.map((item) => (
-            <option key={item.name} value={item.name}>
-              {item.name}
-            </option>
+            <option key={item.name} value={item.name}>{item.name}</option>
           ))}
         </select>
 
-        <button onClick={toggleHidden}>
+        <button type="button" onClick={() => props.setCardModel({ ...model, hidden: !model.hidden })}>
           {model.hidden ? 'Show' : 'Hide'}
         </button>
 
-        <button className={muteClass} onClick={toggleMuted}>
+        <button
+          type="button"
+          className={model.muted ? 'muted' : ''}
+          onClick={() => props.setCardModel({ ...model, muted: !model.muted })}
+        >
           {model.muted ? 'Unmute' : 'Mute'}
         </button>
       </div>
