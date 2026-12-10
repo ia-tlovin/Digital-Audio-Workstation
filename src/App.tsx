@@ -1,16 +1,36 @@
 import { useState } from 'react';
 import './App.css';
-import Sidebar, { makeCard } from './Components/Sidebar/Sidebar';
 import TrackRow from './Components/TrackRow/TrackRow';
 import Card, { type CardModel } from './Components/Card/Card';
+import AddCard from './Components/Card/AddCard';
+
+export function makeCard(id: number, recordedLength = 0): CardModel {
+  return {
+    id,
+    name: 'Track ' + id,
+    instrument: 'Guitar',
+    hidden: false,
+    muted: false,
+    recordedLength,
+  };
+}
 
 function App() {
   const [cards, setCards] = useState<CardModel[]>([makeCard(1, 60)]);
 
+  function handleAddTrack() {
+    if (cards.length >= 8) return;
+    const nextId = cards.length > 0 ? Math.max(...cards.map((c) => c.id)) + 1 : 1;
+    setCards([...cards, makeCard(nextId)]);
+  }
+
   return (
     <div className="app">
       <div className="tracks-area">
-        <Sidebar cards={cards} setCards={setCards} />
+        <div>
+          <h3>Tracks ({cards.length}/8)</h3>
+          <AddCard onAddTrack={handleAddTrack} isFull={cards.length >= 8} />
+        </div>
 
         <div className="rows">
           {cards.map((card) => (
