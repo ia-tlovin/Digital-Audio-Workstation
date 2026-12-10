@@ -1,0 +1,10 @@
+.sidebar {
+  width: 300px;
+  padding: 10px;
+  margin-left: 0;
+  background-color: grey;
+}
+
+.sidebar-list {
+  margin-top: 10px;
+}

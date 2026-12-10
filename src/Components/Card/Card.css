@@ -1,0 +1,30 @@
+.card {
+  width: 275px;
+  border: 1px solid black;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+/* Leave a little visible so you can actually click to show again */
+.card-hidden {
+  opacity: 0.2; 
+}
+
+.card-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.card-row:last-child {
+  margin-bottom: 0;
+}
+
+.card-img {
+  width: 32px;
+  height: 32px;
+}
+
+.muted{
+    background-color: red;
+}
