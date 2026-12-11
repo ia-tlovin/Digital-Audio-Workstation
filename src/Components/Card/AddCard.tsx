@@ -1,27 +1,14 @@
-import "./AddCard.css";
+import './AddCard.css';
 
 type AddCardProps = {
   onAddTrack: () => void;
   isFull: boolean;
 };
 
-function AddCard(props: AddCardProps) {
-
-  const buttonText = props.isFull ? "Max 8" : "+ Add";
-
-  function handleClick() {
-    props.onAddTrack();
-  }
-
-  const buttonClassName = "add-btn clicked";
-
+function AddCard({ onAddTrack, isFull }: AddCardProps) {
   return (
-    <button
-      className={buttonClassName}
-      onClick={handleClick}
-      disabled={props.isFull}
-    >
-      {buttonText}
+    <button type="button" className="add-btn" onClick={onAddTrack} disabled={isFull}>
+      {isFull ? 'Max 8' : '+ Add'}
     </button>
   );
 }

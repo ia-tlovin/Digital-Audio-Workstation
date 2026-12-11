@@ -1,0 +1,48 @@
+.track-row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #ccc;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.small-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+}
+
+.bar-bg {
+  flex: 1;
+  height: 14px;
+  background: #eee;
+}
+
+.bar-fill {
+  height: 100%;
+  background: grey;
+}
+
+.recording {
+  background-color: red;
+  color: white;
+}
+
+.playing {
+  background-color: green;
+  color: white;
+}
+
+.track-row {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #ccc;
+  padding: 8px;
+  box-sizing: border-box;
+}

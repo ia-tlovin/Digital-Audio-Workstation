@@ -1,10 +1,52 @@
+import { useState } from 'react';
 import './App.css';
-import Sidebar from './Components/Sidebar/Sidebar';
+import TrackRow from './Components/TrackRow/TrackRow';
+import Card, { type CardModel } from './Components/Card/Card';
+import AddCard from './Components/Card/AddCard';
+
+export function makeCard(id: number, recordedLength = 0): CardModel {
+  return {
+    id,
+    name: 'Track ' + id,
+    instrument: 'Guitar',
+    hidden: false,
+    muted: false,
+    recordedLength,
+  };
+}
 
 function App() {
+  const [cards, setCards] = useState<CardModel[]>([makeCard(1, 60)]);
+
+  function handleAddTrack() {
+    if (cards.length >= 8) return;
+    const nextId = cards.length > 0 ? Math.max(...cards.map((c) => c.id)) + 1 : 1;
+    setCards([...cards, makeCard(nextId)]);
+  }
+
   return (
     <div className="app">
-      <Sidebar />
+      <div className="tracks-area">
+        <div>
+          <h3>Tracks ({cards.length}/8)</h3>
+          <AddCard onAddTrack={handleAddTrack} isFull={cards.length >= 8} />
+        </div>
+
+        <div className="rows">
+          {cards.map((card) => (
+            <div key={card.id} className="pair-row">
+              <Card
+                cardModel={card}
+                setCardModel={(updated) =>
+                  setCards(cards.map((c) => (c.id === updated.id ? updated : c)))
+                }
+                onDelete={() => setCards(cards.filter((c) => c.id !== card.id))}
+              />
+              <TrackRow card={card} totalLength={120} />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
