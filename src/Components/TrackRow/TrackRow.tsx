@@ -25,8 +25,8 @@ function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
   const hasRecording = (card.recording?.length ?? 0) > 0;
   const pic = instrumentList.find((item) => item.name === card.instrument)?.img ?? '';
   const width = totalLength > 0
-    ? Math.min(100, Math.max(0, (card.recordedLength / totalLength) * 100))
-    : 0;
+      ? Math.min(100, Math.max(0, (card.recordedLength / totalLength) * 100))
+      : 0;
 
   return (
     <div className="track-row">
@@ -56,7 +56,7 @@ function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
             setIsPlaying(false);
             await unlockAudio();
             setIsRecording(true);
-            startRecording(card.instrument);
+            startRecording(card.instrument, octave);
           } else {
             setIsRecording(false);
             const notes = stopRecording();

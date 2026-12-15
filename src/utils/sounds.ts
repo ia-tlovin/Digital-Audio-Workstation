@@ -57,49 +57,48 @@ const synth = new Tone.PolySynth(Tone.Synth).toDestination();
 let activeLiveSynth = createInstrumentSynth("Guitar");
 
 async function handleKeyDown(e: KeyboardEvent) {
+  if (e.code === "ArrowUp") {
+    upKeyHeld = true;
+    return;
+  } else if (e.code === "ArrowDown") {
+    downKeyHeld = true;
+    return;
+  }
+
   if (e.repeat || !isRecordingActive) {
     return;
-  } else {
-    if (e.code === "ArrowUp") {
-      upKeyHeld = true;
-      return;
-    } else if (e.code === "ArrowDown") {
-      downKeyHeld = true;
-      return;
-    }
-
-    if (!KEY_TO_NOTE[e.code] || activePressed.has(e.code)) {
-      return;
-    }
-
-    const note = KEY_TO_NOTE[e.code];
-    const now = performance.now();
-    const accidental = getAccidental(upKeyHeld, downKeyHeld);
-
-    activePressed.set(e.code, {
-      note,
-      accidental: accidental,
-      pressedAt: now,
-      octave: currentOctave,
-    });
-
-    const pitch = formatPitch(note, accidental, currentOctave);
-    await unlockAudio();
-    activeLiveSynth.triggerAttack(pitch);
-
-    console.log(e.code);
   }
+
+  if (!KEY_TO_NOTE[e.code] || activePressed.has(e.code)) {
+    return;
+  }
+
+  const note = KEY_TO_NOTE[e.code];
+  const now = performance.now();
+  const accidental = getAccidental(upKeyHeld, downKeyHeld);
+
+  activePressed.set(e.code, {
+    note,
+    accidental,
+    pressedAt: now,
+    octave: currentOctave,
+  });
+
+  const pitch = formatPitch(note, accidental, currentOctave);
+  await unlockAudio();
+  activeLiveSynth.triggerAttack(pitch);
 }
 
 async function handleKeyUp(e: KeyboardEvent) {
-  if(!isRecordingActive){
-    return;
-  }
   if (e.code === "ArrowUp") {
     upKeyHeld = false;
     return;
   } else if (e.code === "ArrowDown") {
     downKeyHeld = false;
+    return;
+  }
+
+  if (!isRecordingActive) {
     return;
   }
 
@@ -118,17 +117,13 @@ async function handleKeyUp(e: KeyboardEvent) {
   const startTime = press.pressedAt - recordingStartTime;
   const duration = now - press.pressedAt;
 
-  if(isRecordingActive){
-    recordedNotes.push({
-      note: press.note,
-      accidental: press.accidental,
-      startTime: startTime,
-      duration: duration,
-      octave: press.octave,
-    });
-  }
-
-  console.log(e.code);
+  recordedNotes.push({
+    note: press.note,
+    accidental: press.accidental,
+    startTime,
+    duration,
+    octave: press.octave,
+  });
 }
 
 function handleBlur() {
@@ -138,13 +133,15 @@ function handleBlur() {
   activeLiveSynth.releaseAll();
 }
 
-export function startRecording(instrument: Instrument){
+export function startRecording(instrument: Instrument, octave: number){
   isRecordingActive = true;
   recordingStartTime = performance.now();
   activePressed.clear();
   recordedNotes.length = 0;
   activeLiveSynth.dispose();
   activeLiveSynth = createInstrumentSynth(instrument);
+  resetAccidentalKeys();
+  currentOctave = octave;;
 }
 
 export function stopRecording(): RecordedNote[]{
@@ -152,6 +149,11 @@ export function stopRecording(): RecordedNote[]{
   activeLiveSynth.releaseAll();
   activePressed.clear();
   return [...recordedNotes];
+}
+
+function resetAccidentalKeys() {
+  upKeyHeld = false;
+  downKeyHeld = false;
 }
 
 window.addEventListener("keydown", handleKeyDown);
