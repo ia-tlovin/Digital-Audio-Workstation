@@ -12,16 +12,22 @@ export function makeCard(id: number, recordedLength = 0): CardModel {
     hidden: false,
     muted: false,
     recordedLength,
+    octave: 4,
+    recording: [],
   };
 }
 
 function App() {
-  const [cards, setCards] = useState<CardModel[]>([makeCard(1, 60)]);
+  const [cards, setCards] = useState<CardModel[]>([makeCard(1, 0)]);
 
   function handleAddTrack() {
     if (cards.length >= 8) return;
     const nextId = cards.length > 0 ? Math.max(...cards.map((c) => c.id)) + 1 : 1;
     setCards([...cards, makeCard(nextId)]);
+  }
+
+  function setCardModel(updated: CardModel) {
+    setCards(cards.map((c) => (c.id === updated.id ? updated : c)));
   }
 
   return (
@@ -37,12 +43,10 @@ function App() {
             <div key={card.id} className="pair-row">
               <Card
                 cardModel={card}
-                setCardModel={(updated) =>
-                  setCards(cards.map((c) => (c.id === updated.id ? updated : c)))
-                }
+                setCardModel={setCardModel}
                 onDelete={() => setCards(cards.filter((c) => c.id !== card.id))}
               />
-              <TrackRow card={card} totalLength={120} />
+              <TrackRow card={card} totalLength={120} setCardModel={setCardModel} />
             </div>
           ))}
         </div>

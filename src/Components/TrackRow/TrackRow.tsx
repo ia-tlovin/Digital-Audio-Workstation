@@ -1,18 +1,28 @@
 import { useState } from 'react';
 import { type CardModel, instrumentList } from '../Card/Card';
 import './TrackRow.css';
+import {
+  playRecording,
+  stopPlayback,
+  unlockAudio,
+  startRecording,
+  stopRecording,
+} from '../../utils/sounds';
 
 type TrackRowProps = {
   card: CardModel;
   totalLength: number;
+  setCardModel: (updatedModel: CardModel) => void;
 };
 
-function TrackRow({ card, totalLength }: TrackRowProps) {
+function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
 
   if (card.hidden) return null;
 
+  const octave = card.octave ?? 4;
+  const hasRecording = (card.recording?.length ?? 0) > 0;
   const pic = instrumentList.find((item) => item.name === card.instrument)?.img ?? '';
   const width = totalLength > 0
     ? Math.min(100, Math.max(0, (card.recordedLength / totalLength) * 100))
@@ -20,6 +30,16 @@ function TrackRow({ card, totalLength }: TrackRowProps) {
 
   return (
     <div className="track-row">
+      <select
+        value={octave}
+        onChange={(e) => setCardModel({ ...card, octave: Number(e.target.value) })}
+      >
+        <option value="1">-- I --</option>
+        <option value="2">-- II --</option>
+        <option value="3">-- III --</option>
+        <option value="4">-- IV --</option>
+      </select>
+
       <img src={pic} alt={card.instrument} className="small-icon" />
       <span>{card.name}</span>
 
@@ -30,7 +50,23 @@ function TrackRow({ card, totalLength }: TrackRowProps) {
       <button
         type="button"
         className={isRecording ? 'recording' : ''}
-        onClick={() => setIsRecording(!isRecording)}
+        onClick={async () => {
+          if (!isRecording) {
+            stopPlayback();
+            setIsPlaying(false);
+            await unlockAudio();
+            setIsRecording(true);
+            startRecording(card.instrument);
+          } else {
+            setIsRecording(false);
+            const notes = stopRecording();
+            const recordedLength =
+              notes.length === 0
+                ? 0
+                : Math.max(...notes.map((n) => n.startTime + n.duration)) / 1000;
+            setCardModel({ ...card, recording: notes, recordedLength });
+          }
+        }}
       >
         {isRecording ? 'Stop' : 'Record'}
       </button>
@@ -38,7 +74,15 @@ function TrackRow({ card, totalLength }: TrackRowProps) {
       <button
         type="button"
         className={isPlaying ? 'playing' : ''}
-        onClick={() => setIsPlaying(!isPlaying)}
+        onClick={async () => {
+          if (isPlaying) {
+            stopPlayback();
+            setIsPlaying(false);
+          } else if (!card.muted && hasRecording) {
+            setIsPlaying(true);
+            await playRecording(card.recording ?? [], octave, card.instrument);
+          }
+        }}
       >
         {isPlaying ? 'Pause' : 'Play'}
       </button>
@@ -46,8 +90,10 @@ function TrackRow({ card, totalLength }: TrackRowProps) {
       <button
         type="button"
         onClick={() => {
+          stopPlayback();
           setIsRecording(false);
           setIsPlaying(false);
+          setCardModel({ ...card, recording: [], recordedLength: 0 });
         }}
       >
         Reset
