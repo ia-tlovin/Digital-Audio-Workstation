@@ -3,6 +3,7 @@ import guitarImg from '../../assets/guitar.png';
 import drumImg from '../../assets/drum.jpg';
 import pianoImg from '../../assets/piano.jpg';
 import bassImg from '../../assets/bass.png';
+import type { RecordedNote } from '../../utils/sounds';
 
 export type Instrument = 'Guitar' | 'Drums' | 'Piano' | 'Bass';
 
@@ -13,6 +14,8 @@ export type CardModel = {
   hidden: boolean;
   muted: boolean;
   recordedLength: number;
+  octave: number;
+  recording: RecordedNote[];
 };
 
 type CardProps = {
