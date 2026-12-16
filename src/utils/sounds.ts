@@ -141,7 +141,7 @@ export function startRecording(instrument: Instrument, octave: number){
   activeLiveSynth.dispose();
   activeLiveSynth = createInstrumentSynth(instrument);
   resetAccidentalKeys();
-  currentOctave = octave;;
+  currentOctave = octave;
 }
 
 export function stopRecording(): RecordedNote[]{
@@ -154,6 +154,10 @@ export function stopRecording(): RecordedNote[]{
 function resetAccidentalKeys() {
   upKeyHeld = false;
   downKeyHeld = false;
+}
+
+export function setRecordingOctave(octave: number) {
+  currentOctave = octave;
 }
 
 window.addEventListener("keydown", handleKeyDown);

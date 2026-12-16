@@ -7,6 +7,7 @@ import {
   unlockAudio,
   startRecording,
   stopRecording,
+  setRecordingOctave,
 } from '../../utils/sounds';
 
 type TrackRowProps = {
@@ -32,7 +33,10 @@ function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
     <div className="track-row">
       <select
         value={octave}
-        onChange={(e) => setCardModel({ ...card, octave: Number(e.target.value) })}
+        onChange={(e) => {
+          const setNextOctave = Number(e.target.value);
+          setRecordingOctave(setNextOctave);
+          setCardModel({ ...card, octave: Number(e.target.value) })}}
       >
         <option value="1">-- I --</option>
         <option value="2">-- II --</option>
