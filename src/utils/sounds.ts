@@ -1,5 +1,5 @@
 import * as Tone from "tone";
-import { type Instrument } from "../Components/Card/Card";
+import { type Instrument, type CardModel } from "../Components/Card/Card";
 
 export type NoteLetter = "A" | "B" | "C" | "D" | "E" | "F" | "G";
 export type Accidental = "natural" | "sharp" | "flat";
@@ -53,7 +53,7 @@ export async function unlockAudio() {
   await Tone.start();
 }
 
-const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+const activePlaybackSynths: Array<ReturnType<typeof createInstrumentSynth>> = [];
 let activeLiveSynth = createInstrumentSynth("Guitar");
 
 async function handleKeyDown(e: KeyboardEvent) {
@@ -204,8 +204,6 @@ export function createInstrumentSynth(instrument: Instrument) {
 }
 
 const playbackTimers: number[] = [];
-
-let activePlaybackSynth: ReturnType<typeof createInstrumentSynth> | null = null;
 let playbackToken = 0;
 
 export function stopPlayback() {
@@ -218,17 +216,19 @@ export function stopPlayback() {
     }
   }
 
-  if (activePlaybackSynth) {
-    activePlaybackSynth.releaseAll();
-    activePlaybackSynth.dispose();
-    activePlaybackSynth = null;
+  while (activePlaybackSynths.length > 0) {
+    const synth = activePlaybackSynths.pop();
+    if (synth) {
+      synth.releaseAll();
+      synth.dispose();
+    }
   }
 }
 
 export async function playRecording(
   notes: RecordedNote[],
   octave: number,
-  instrument: Instrument
+  instrument: Instrument,
 ) {
   stopPlayback();
   const token = playbackToken;
@@ -238,8 +238,41 @@ export async function playRecording(
     return;
   }
 
+  scheduleNotes(notes, octave, instrument, token);
+}
+
+export async function playCards(cards: CardModel[]) {
+  stopPlayback();
+  const playableCards = cards.filter(
+    (card) => !card.muted && (card.recording?.length ?? 0) > 0,
+  );
+  if (playableCards.length === 0) return;
+
+  const token = playbackToken;
+  await unlockAudio();
+  if (token !== playbackToken) {
+    return;
+  }
+
+  playableCards.forEach((card) => {
+    scheduleNotes(
+      card.recording ?? [],
+      card.octave ?? 4,
+      card.instrument,
+      token,
+    );
+  });
+}
+
+
+function scheduleNotes(
+  notes: RecordedNote[],
+  octave: number,
+  instrument: Instrument,
+  token: number,
+) {
   const synth = createInstrumentSynth(instrument);
-  activePlaybackSynth = synth;
+  activePlaybackSynths.push(synth);
 
   [...notes].forEach((item) => {
     const pitch = formatPitch(item.note, item.accidental, octave);
@@ -264,4 +297,49 @@ export async function playRecording(
 
     playbackTimers.push(startTimer);
   });
+}
+
+let stopMetronomeFn: (() => void) | null = null;
+
+export function stopMetronome() {
+  if (stopMetronomeFn) {
+    stopMetronomeFn();
+    stopMetronomeFn = null;
+  }
+}
+
+export async function startMetronome(bpm: number) {
+  stopMetronome();
+  const safeBpm = Math.max(1, Math.min(240, bpm || 120));
+
+  await unlockAudio();
+
+  const gain = new Tone.Gain(0.35).toDestination();
+  const clickSynth = new Tone.Synth({
+    oscillator: { type: "triangle" },
+    envelope: {
+      attack: 0.001,
+      decay: 0.035,
+      sustain: 0,
+      release: 0.02,
+    },
+  }).connect(gain);
+
+  const intervalMs = (60 / safeBpm) * 1000;
+  let beat = 0;
+
+  const timerId = window.setInterval(() => {
+    beat += 1;
+    const isDownbeat = beat % 4 === 1;
+    const note = isDownbeat ? "G5" : "C5";
+    const velocity = isDownbeat ? 1 : 0.75;
+
+    clickSynth.triggerAttackRelease(note, "32n", Tone.now(), velocity);
+  }, intervalMs);
+
+  stopMetronomeFn = () => {
+    window.clearInterval(timerId);
+    clickSynth.dispose();
+    gain.dispose();
+  };
 }

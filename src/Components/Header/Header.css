@@ -1,0 +1,35 @@
+.header-root {
+  position: relative;
+}
+
+.header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-add-btn button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.header-ruler {
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  margin-left: var(--ruler-left, 0px);
+  width: var(--ruler-width, auto);
+}
+
+.header-metronome {
+  display: flex;
+  justify-content: flex-end;
+  margin-left: auto;
+}
