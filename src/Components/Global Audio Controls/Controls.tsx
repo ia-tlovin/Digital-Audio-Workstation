@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./Controls.css";
 import { type CardModel } from "../Card/Card";
-import { playCards, stopPlayback } from "../../utils/sounds";
+import { playCards, stopPlayback, pausePlayback, resetRecording } from "../../utils/sounds";
 
 type ControlsProps = {
   totalLength: number;
@@ -17,16 +17,18 @@ function Controls({
   const [status, setStatus] = useState<"idle" | "playing" | "paused">("idle");
 
   const handlePlay = () => {
+    const resume = status === "paused";
     setStatus("playing");
-    void playCards(cards);
+    void playCards(cards, resume);
   };
 
   const handlePause = () => {
     setStatus("paused");
-    stopPlayback();
+    pausePlayback();
   };
 
   const resetPlayback = () => {
+    resetRecording();
     stopPlayback();
     setStatus("idle");
   };
@@ -41,7 +43,7 @@ function Controls({
           }
           onClick={handlePlay}
         >
-          Play
+          {status === "paused" ? "Resume" : "Play"}
         </button>
         <button
           type="button"

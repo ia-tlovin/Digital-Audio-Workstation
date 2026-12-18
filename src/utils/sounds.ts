@@ -33,6 +33,7 @@ const activePressed = new Map<string, ActivePress>();
 const recordedNotes: RecordedNote[] = [];
 let isRecordingActive: boolean = false;
 let recordingStartTime: number = 0;
+let recordingSessionId: number = 0;
 
 let upKeyHeld: boolean = false;
 let downKeyHeld: boolean = false;
@@ -84,8 +85,12 @@ async function handleKeyDown(e: KeyboardEvent) {
     octave: currentOctave,
   });
 
+  const sessionId = recordingSessionId;
   const pitch = formatPitch(note, accidental, currentOctave);
   await unlockAudio();
+  if (sessionId !== recordingSessionId || !isRecordingActive) {
+    return;
+  }
   activeLiveSynth.triggerAttack(pitch);
 }
 
@@ -109,8 +114,12 @@ async function handleKeyUp(e: KeyboardEvent) {
 
   activePressed.delete(e.code);
 
+  const sessionId = recordingSessionId;
   const pitch = formatPitch(press.note, press.accidental, press.octave);
   await unlockAudio();
+  if (sessionId !== recordingSessionId) {
+    return;
+  }
   activeLiveSynth.triggerRelease(pitch);
 
   const now = performance.now();
@@ -133,22 +142,52 @@ function handleBlur() {
   activeLiveSynth.releaseAll();
 }
 
-export function startRecording(instrument: Instrument, octave: number){
-  isRecordingActive = true;
-  recordingStartTime = performance.now();
-  activePressed.clear();
-  recordedNotes.length = 0;
+export async function startRecording(instrument: Instrument, octave: number) {
+  resetRecording();
+  const sessionId = recordingSessionId;
+  currentOctave = octave;
+
   activeLiveSynth.dispose();
   activeLiveSynth = createInstrumentSynth(instrument);
-  resetAccidentalKeys();
-  currentOctave = octave;
+
+  const beatMs = (60 / metronomeBpm) * 1000;
+  await runMetronomeBeats(beatMs, 8, () => sessionId === recordingSessionId);
+  if (sessionId !== recordingSessionId) {
+    return;
+  }
+
+  isRecordingActive = true;
+  recordingStartTime = performance.now();
+
+  if (metronomeEnabled) {
+    void runMetronomeBeats(
+      beatMs,
+      Infinity,
+      () => isRecordingActive && sessionId === recordingSessionId,
+    );
+  }
 }
 
-export function stopRecording(): RecordedNote[]{
+export function stopRecording(): RecordedNote[] {
+  recordingSessionId += 1;
+  stopMetronome();
   isRecordingActive = false;
   activeLiveSynth.releaseAll();
   activePressed.clear();
   return [...recordedNotes];
+}
+
+export function resetRecording() {
+  recordingSessionId += 1;
+  stopMetronome();
+  isRecordingActive = false;
+  activePressed.clear();
+  recordedNotes.length = 0;
+  resetAccidentalKeys();
+  activeLiveSynth.releaseAll();
+  activeLiveSynth.dispose();
+  activeLiveSynth = createInstrumentSynth("Guitar");
+  stopPlayback();
 }
 
 function resetAccidentalKeys() {
@@ -205,8 +244,10 @@ export function createInstrumentSynth(instrument: Instrument) {
 
 const playbackTimers: number[] = [];
 let playbackToken = 0;
+let playbackElapsedMs = 0;
+let playbackStartedAtMs: number | null = null;
 
-export function stopPlayback() {
+function clearPlayback() {
   playbackToken += 1;
 
   while (playbackTimers.length > 0) {
@@ -225,12 +266,32 @@ export function stopPlayback() {
   }
 }
 
+export function pausePlayback() {
+  if (playbackStartedAtMs !== null) {
+    playbackElapsedMs += performance.now() - playbackStartedAtMs;
+    playbackStartedAtMs = null;
+  }
+  clearPlayback();
+}
+
+export function stopPlayback() {
+  playbackElapsedMs = 0;
+  playbackStartedAtMs = null;
+  clearPlayback();
+}
+
 export async function playRecording(
   notes: RecordedNote[],
   octave: number,
   instrument: Instrument,
+  resume = false,
 ) {
-  stopPlayback();
+  const offsetMs = resume ? playbackElapsedMs : 0;
+  if (!resume) {
+    playbackElapsedMs = 0;
+  }
+
+  clearPlayback();
   const token = playbackToken;
 
   await unlockAudio();
@@ -238,11 +299,17 @@ export async function playRecording(
     return;
   }
 
-  scheduleNotes(notes, octave, instrument, token);
+  playbackStartedAtMs = performance.now();
+  scheduleNotes(notes, octave, instrument, token, offsetMs);
 }
 
-export async function playCards(cards: CardModel[]) {
-  stopPlayback();
+export async function playCards(cards: CardModel[], resume = false) {
+  const offsetMs = resume ? playbackElapsedMs : 0;
+  if (!resume) {
+    playbackElapsedMs = 0;
+  }
+
+  clearPlayback();
   const playableCards = cards.filter(
     (card) => !card.muted && (card.recording?.length ?? 0) > 0,
   );
@@ -254,27 +321,38 @@ export async function playCards(cards: CardModel[]) {
     return;
   }
 
+  playbackStartedAtMs = performance.now();
+
   playableCards.forEach((card) => {
     scheduleNotes(
       card.recording ?? [],
       card.octave ?? 4,
       card.instrument,
       token,
+      offsetMs,
     );
   });
 }
-
 
 function scheduleNotes(
   notes: RecordedNote[],
   octave: number,
   instrument: Instrument,
   token: number,
+  offsetMs = 0,
 ) {
   const synth = createInstrumentSynth(instrument);
   activePlaybackSynths.push(synth);
 
   [...notes].forEach((item) => {
+    const endTime = item.startTime + item.duration;
+    if (endTime <= offsetMs) {
+      return;
+    }
+
+    const delayMs = Math.max(0, item.startTime - offsetMs);
+    const durationMs =
+      item.startTime < offsetMs ? endTime - offsetMs : item.duration;
     const pitch = formatPitch(item.note, item.accidental, octave);
 
     const startTimer = window.setTimeout(() => {
@@ -290,15 +368,17 @@ function scheduleNotes(
         }
 
         synth.triggerRelease(pitch);
-      }, Math.max(0, item.duration));
+      }, Math.max(0, durationMs));
 
       playbackTimers.push(releaseTimer);
-    }, Math.max(0, item.startTime));
+    }, delayMs);
 
     playbackTimers.push(startTimer);
   });
 }
 
+let metronomeEnabled = false;
+let metronomeBpm = 120;
 let stopMetronomeFn: (() => void) | null = null;
 
 export function stopMetronome() {
@@ -308,10 +388,22 @@ export function stopMetronome() {
   }
 }
 
-export async function startMetronome(bpm: number) {
-  stopMetronome();
-  const safeBpm = Math.max(1, Math.min(240, bpm || 120));
+export function startMetronome(bpm: number) {
+  metronomeBpm = Math.max(1, Math.min(240, bpm || 120));
+  metronomeEnabled = true;
+}
 
+export function disableMetronome() {
+  metronomeEnabled = false;
+  stopMetronome();
+}
+
+async function runMetronomeBeats(
+  beatMs: number,
+  totalBeats: number,
+  shouldContinue: () => boolean,
+) {
+  stopMetronome();
   await unlockAudio();
 
   const gain = new Tone.Gain(0.35).toDestination();
@@ -325,21 +417,34 @@ export async function startMetronome(bpm: number) {
     },
   }).connect(gain);
 
-  const intervalMs = (60 / safeBpm) * 1000;
-  let beat = 0;
-
-  const timerId = window.setInterval(() => {
-    beat += 1;
-    const isDownbeat = beat % 4 === 1;
-    const note = isDownbeat ? "G5" : "C5";
-    const velocity = isDownbeat ? 1 : 0.75;
-
-    clickSynth.triggerAttackRelease(note, "32n", Tone.now(), velocity);
-  }, intervalMs);
+  let beatCount = 0;
+  let timerId: number | null = null;
+  let cancelled = false;
 
   stopMetronomeFn = () => {
-    window.clearInterval(timerId);
+    cancelled = true;
+    if (timerId !== null) {
+      window.clearTimeout(timerId);
+    }
     clickSynth.dispose();
     gain.dispose();
   };
+
+  await new Promise<void>((resolve) => {
+    const tick = () => {
+      if (cancelled || !shouldContinue() || beatCount >= totalBeats) {
+        stopMetronome();
+        resolve();
+        return;
+      }
+      beatCount += 1;
+      const isDownbeat = beatCount % 4 === 1;
+      const note = isDownbeat ? "G5" : "C5";
+      const velocity = isDownbeat ? 1 : 0.75;
+
+      clickSynth.triggerAttackRelease(note, "32n", Tone.now(), velocity);
+      timerId = window.setTimeout(tick, beatMs);
+    };
+    tick();
+  });
 }

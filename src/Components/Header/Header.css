@@ -9,17 +9,6 @@
   gap: 12px;
 }
 
-.header-add-btn button {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
 .header-ruler {
   display: flex;
   justify-content: space-between;
