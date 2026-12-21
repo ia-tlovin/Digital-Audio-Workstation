@@ -3,7 +3,9 @@ import { type CardModel, instrumentList } from '../Card/Card';
 import './TrackRow.css';
 import {
   playRecording,
+  pausePlayback,
   stopPlayback,
+  resetRecording,
   unlockAudio,
   startRecording,
   stopRecording,
@@ -19,6 +21,7 @@ type TrackRowProps = {
 function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
 
   if (card.hidden) return null;
 
@@ -58,9 +61,10 @@ function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
           if (!isRecording) {
             stopPlayback();
             setIsPlaying(false);
+            setIsPaused(false);
             await unlockAudio();
             setIsRecording(true);
-            startRecording(card.instrument, octave);
+            void startRecording(card.instrument, octave);
           } else {
             setIsRecording(false);
             const notes = stopRecording();
@@ -80,23 +84,27 @@ function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
         className={isPlaying ? 'playing' : ''}
         onClick={async () => {
           if (isPlaying) {
-            stopPlayback();
+            pausePlayback();
             setIsPlaying(false);
+            setIsPaused(true);
           } else if (!card.muted && hasRecording) {
+            const resume = isPaused;
             setIsPlaying(true);
-            await playRecording(card.recording ?? [], octave, card.instrument);
+            setIsPaused(false);
+            await playRecording(card.recording ?? [], octave, card.instrument, resume);
           }
         }}
       >
-        {isPlaying ? 'Pause' : 'Play'}
+        {isPlaying ? 'Pause' : isPaused ? 'Resume' : 'Play'}
       </button>
 
       <button
         type="button"
         onClick={() => {
-          stopPlayback();
+          resetRecording();
           setIsRecording(false);
           setIsPlaying(false);
+          setIsPaused(false);
           setCardModel({ ...card, recording: [], recordedLength: 0 });
         }}
       >

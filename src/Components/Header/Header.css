@@ -1,0 +1,24 @@
+.header-root {
+  position: relative;
+}
+
+.header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-ruler {
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  margin-left: var(--ruler-left, 0px);
+  width: var(--ruler-width, auto);
+}
+
+.header-metronome {
+  display: flex;
+  justify-content: flex-end;
+  margin-left: auto;
+}

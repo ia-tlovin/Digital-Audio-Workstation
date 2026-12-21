@@ -2,7 +2,8 @@ import { useState } from 'react';
 import './App.css';
 import TrackRow from './Components/TrackRow/TrackRow';
 import Card, { type CardModel } from './Components/Card/Card';
-import AddCard from './Components/Card/AddCard';
+import Controls from './Components/Global Audio Controls/Controls';
+import Header from './Components/Header/Header';
 
 export function makeCard(id: number, recordedLength = 0): CardModel {
   return {
@@ -19,7 +20,8 @@ export function makeCard(id: number, recordedLength = 0): CardModel {
 
 function App() {
   const [cards, setCards] = useState<CardModel[]>([makeCard(1, 0)]);
-
+  const [projectName, setProjectName] = useState('');
+  const [maxLength, setMaxLength] = useState(120);
   function handleAddTrack() {
     if (cards.length >= 8) return;
     const nextId = cards.length > 0 ? Math.max(...cards.map((c) => c.id)) + 1 : 1;
@@ -30,13 +32,21 @@ function App() {
     setCards(cards.map((c) => (c.id === updated.id ? updated : c)));
   }
 
+  const hasPlayableNonMuted = cards.some(
+    (c) => !c.muted && (c.recording?.length ?? 0) > 0,
+  );
+
   return (
     <div className="app">
       <div className="tracks-area">
-        <div>
-          <h3>Tracks ({cards.length}/8)</h3>
-          <AddCard onAddTrack={handleAddTrack} isFull={cards.length >= 8} />
-        </div>
+        <Header
+          cardsCount={cards.length}
+          projectName={projectName}
+          setProjectName={setProjectName}
+          maxLength={maxLength}
+          setMaxLength={setMaxLength}
+          onAddTrack={handleAddTrack}
+        />
 
         <div className="rows">
           {cards.map((card) => (
@@ -46,11 +56,16 @@ function App() {
                 setCardModel={setCardModel}
                 onDelete={() => setCards(cards.filter((c) => c.id !== card.id))}
               />
-              <TrackRow card={card} totalLength={120} setCardModel={setCardModel} />
+              <TrackRow card={card} totalLength={maxLength} setCardModel={setCardModel} />
             </div>
           ))}
         </div>
       </div>
+      <Controls
+        totalLength={maxLength}
+        hasPlayableNonMuted={hasPlayableNonMuted}
+        cards={cards}
+      />
     </div>
   );
 }

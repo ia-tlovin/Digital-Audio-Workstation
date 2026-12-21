@@ -1,0 +1,12 @@
+footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  color: #fff;
+  text-align: center;
+  padding: 1rem;
+  z-index: 1000;
+  background-color: black;
+  background-size: 400% 400%;
+}
