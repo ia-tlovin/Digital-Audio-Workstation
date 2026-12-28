@@ -1,0 +1,11 @@
+.transport-bar {
+  position: fixed;
+  width: 2px;
+  background: black;
+  pointer-events: none;
+  z-index: 999;
+}
+
+.transport-bar.recording {
+  background: #e11d48;
+}
