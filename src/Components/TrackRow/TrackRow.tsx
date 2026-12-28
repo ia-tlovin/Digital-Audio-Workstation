@@ -11,14 +11,16 @@ import {
   stopRecording,
   setRecordingOctave,
 } from '../../utils/sounds';
+import type { TransportState } from '../TransportBar/TransportBar';
 
 type TrackRowProps = {
   card: CardModel;
   totalLength: number;
   setCardModel: (updatedModel: CardModel) => void;
+  onTransport?: (state: TransportState, sec?: number) => void;
 };
 
-function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
+function TrackRow({ card, totalLength, setCardModel, onTransport }: TrackRowProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -64,9 +66,12 @@ function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
             setIsPaused(false);
             await unlockAudio();
             setIsRecording(true);
-            void startRecording(card.instrument, octave);
+            onTransport?.('counting');
+            await startRecording(card.instrument, octave);
+            onTransport?.('recording');
           } else {
             setIsRecording(false);
+            onTransport?.('idle', 0);
             const notes = stopRecording();
             const recordedLength =
               notes.length === 0
@@ -83,14 +88,19 @@ function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
         type="button"
         className={isPlaying ? 'playing' : ''}
         onClick={async () => {
+          const dur = card.recording?.length
+            ? Math.max(...card.recording.map((n) => n.startTime + n.duration)) / 1000
+            : card.recordedLength;
           if (isPlaying) {
             pausePlayback();
             setIsPlaying(false);
             setIsPaused(true);
+            onTransport?.('paused', dur);
           } else if (!card.muted && hasRecording) {
             const resume = isPaused;
             setIsPlaying(true);
             setIsPaused(false);
+            onTransport?.('playing', dur);
             await playRecording(card.recording ?? [], octave, card.instrument, resume);
           }
         }}
@@ -105,6 +115,7 @@ function TrackRow({ card, totalLength, setCardModel }: TrackRowProps) {
           setIsRecording(false);
           setIsPlaying(false);
           setIsPaused(false);
+          onTransport?.('idle', 0);
           setCardModel({ ...card, recording: [], recordedLength: 0 });
         }}
       >

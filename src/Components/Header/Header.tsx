@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import AddCard from '../Card/AddCard';
+import TransportBar, { type TransportState } from '../TransportBar/TransportBar';
 import './Header.css';
 import { startMetronome, stopMetronome } from '../../utils/sounds';
 
@@ -10,6 +11,8 @@ type HeaderProps = {
   maxLength: number;
   setMaxLength: (len: number) => void;
   onAddTrack: () => void;
+  transportState?: TransportState;
+  playbackDurationSec?: number;
 };
 
 function Header({
@@ -19,6 +22,8 @@ function Header({
   maxLength,
   setMaxLength,
   onAddTrack,
+  transportState = 'idle',
+  playbackDurationSec = 0,
 }: HeaderProps) {
   const [bpm, setBpm] = useState(120);
   const [isMetronomeOn, setIsMetronomeOn] = useState(false);
@@ -114,10 +119,15 @@ function Header({
         </button>
       </div>
 
-      <div className="header-ruler" ref={rulerRef}>
+      <div className="header-ruler" ref={rulerRef} style={{ position: 'relative' }}>
         {ticks.map((t) => (
           <span key={t}>{t}s</span>
         ))}
+        <TransportBar
+          state={transportState}
+          totalLength={maxLength}
+          durationSec={playbackDurationSec}
+        />
       </div>
     </div>
   );
